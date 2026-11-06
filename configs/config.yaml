@@ -1,0 +1,33 @@
+dataset:
+  source_type: csv
+  path: data/research_dataset.csv
+  patient_id_column: patient_id
+  timestamp_column: timestamp
+  feature_columns: []
+  target_column: deterioration
+  sampling_interval: "1h"
+
+split:
+  train: 0.70
+  validation: 0.15
+  test: 0.15
+  seed: 42
+
+window:
+  sequence_length: 12
+  prediction_horizon: 1
+  sampling_interval: "1h"
+
+training:
+  epochs: 30
+  batch_size: 64
+  learning_rate: 0.001
+  hidden_size: 64
+  num_layers: 2
+  dropout: 0.20
+  patience: 5
+  class_weighted_loss: true
+  threshold: 0.50
+
+artifacts:
+  root: models

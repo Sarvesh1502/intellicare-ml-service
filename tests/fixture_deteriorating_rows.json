@@ -1,0 +1,134 @@
+[
+ {
+  "timestamp": "2026-01-02T16:00:00Z",
+  "values": {
+   "heart_rate": 68.152089,
+   "spo2": 97.927504,
+   "temperature": 36.739966,
+   "respiratory_rate": 13.321528,
+   "systolic_bp": 122.488437,
+   "diastolic_bp": 78.197347
+  }
+ },
+ {
+  "timestamp": "2026-01-02T17:00:00Z",
+  "values": {
+   "heart_rate": 69.199736,
+   "spo2": 98.346684,
+   "temperature": 36.743466,
+   "respiratory_rate": 14.094634,
+   "systolic_bp": 120.914729,
+   "diastolic_bp": 77.179603
+  }
+ },
+ {
+  "timestamp": "2026-01-02T18:00:00Z",
+  "values": {
+   "heart_rate": 71.757332,
+   "spo2": 98.273162,
+   "temperature": 36.664864,
+   "respiratory_rate": 14.639275,
+   "systolic_bp": 120.969908,
+   "diastolic_bp": 78.350959
+  }
+ },
+ {
+  "timestamp": "2026-01-02T19:00:00Z",
+  "values": {
+   "heart_rate": 74.59687,
+   "spo2": 99.010809,
+   "temperature": 36.658698,
+   "respiratory_rate": 15.650463,
+   "systolic_bp": 123.774896,
+   "diastolic_bp": 79.444593
+  }
+ },
+ {
+  "timestamp": "2026-01-02T20:00:00Z",
+  "values": {
+   "heart_rate": 76.040419,
+   "spo2": 98.371863,
+   "temperature": 36.748434,
+   "respiratory_rate": 15.882669,
+   "systolic_bp": 123.477378,
+   "diastolic_bp": 80.573624
+  }
+ },
+ {
+  "timestamp": "2026-01-02T21:00:00Z",
+  "values": {
+   "heart_rate": 77.851102,
+   "spo2": 97.685836,
+   "temperature": 36.801439,
+   "respiratory_rate": 16.171937,
+   "systolic_bp": 124.941899,
+   "diastolic_bp": 78.685782
+  }
+ },
+ {
+  "timestamp": "2026-01-02T22:00:00Z",
+  "values": {
+   "heart_rate": 81.465307,
+   "spo2": 96.778282,
+   "temperature": 36.95728,
+   "respiratory_rate": 15.671832,
+   "systolic_bp": 119.800209,
+   "diastolic_bp": 78.172173
+  }
+ },
+ {
+  "timestamp": "2026-01-02T23:00:00Z",
+  "values": {
+   "heart_rate": 86.539571,
+   "spo2": 97.593249,
+   "temperature": 37.035831,
+   "respiratory_rate": 18.645477,
+   "systolic_bp": 119.732002,
+   "diastolic_bp": 76.844076
+  }
+ },
+ {
+  "timestamp": "2026-01-03T00:00:00Z",
+  "values": {
+   "heart_rate": 86.812715,
+   "spo2": 96.052882,
+   "temperature": 37.172188,
+   "respiratory_rate": 18.127151,
+   "systolic_bp": 115.26165,
+   "diastolic_bp": 74.365364
+  }
+ },
+ {
+  "timestamp": "2026-01-03T01:00:00Z",
+  "values": {
+   "heart_rate": 88.620282,
+   "spo2": 95.335911,
+   "temperature": 37.219099,
+   "respiratory_rate": 19.11259,
+   "systolic_bp": 116.347239,
+   "diastolic_bp": 74.872076
+  }
+ },
+ {
+  "timestamp": "2026-01-03T02:00:00Z",
+  "values": {
+   "heart_rate": 87.265518,
+   "spo2": 95.246,
+   "temperature": 37.434248,
+   "respiratory_rate": 20.076462,
+   "systolic_bp": 114.236324,
+   "diastolic_bp": 74.599703
+  }
+ },
+ {
+  "timestamp": "2026-01-03T03:00:00Z",
+  "values": {
+   "heart_rate": 91.151862,
+   "spo2": 94.4016,
+   "temperature": 37.45625,
+   "respiratory_rate": 20.660978,
+   "systolic_bp": 108.609079,
+   "diastolic_bp": 72.630009
+  }
+ }
+]
