@@ -1,0 +1,41 @@
+# Experiment configuration read by `python -m training.train` (and by POST /train jobs).
+# Every key maps to app/training/pipeline.py:ExperimentConfig.
+dataset_version: synthetic-v2
+source: synthetic          # synthetic | file
+path: null                 # CSV/Parquet/PSV path when source=file
+generator:                 # synthetic-v2 generator options
+  seed: 42
+  patients: 300
+  hours: 72
+  missing_rate: 0.06
+  gap_probability: 0.15
+
+patient_col: patient_id
+timestamp_col: timestamp
+features: [heart_rate, spo2, temperature, respiratory_rate, systolic_bp, diastolic_bp]
+target_col: deteriorated
+label_mode: event_state    # label = deterioration onset within the horizon
+forward_fill: true         # causal, within patient; then train-median imputation
+
+train_fraction: 0.70
+validation_fraction: 0.15
+seed: 42
+
+sequence_length: 12        # hours of history per window (configurable)
+prediction_horizon: 6      # hours ahead
+
+models: [logistic_regression, random_forest, lstm, gru, lstm_attention]
+deep:
+  hidden_size: 32
+  num_layers: 2
+  dropout: 0.2
+  learning_rate: 0.001
+  batch_size: 128
+  epochs: 20
+  patience: 4
+random_forest:
+  n_estimators: 180
+  max_depth: 10
+  min_samples_leaf: 2
+artifact_root: artifacts
+shap_sample: 400
