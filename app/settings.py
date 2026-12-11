@@ -15,3 +15,6 @@ ALLOW_TRAINING = os.getenv('ML_ALLOW_TRAINING', 'false').lower() in ('1', 'true'
 JOB_DIR = Path(os.getenv('INTELLICARE_JOB_DIR', ARTIFACT_ROOT / '.jobs'))
 CORS_ORIGINS = [o.strip() for o in os.getenv('ML_CORS_ORIGINS', '').split(',') if o.strip()]
 SCIENTIFIC_LABEL = 'Synthetic-data experiment — not clinical evidence.'
+# When true, a model artifact pickled with a different scikit-learn version than the one installed
+# is treated as a load failure (so /health reports unhealthy) instead of a warning.
+STRICT_ARTIFACT_VERSIONS = os.getenv('ML_STRICT_ARTIFACT_VERSIONS', 'false').lower() in ('1', 'true', 'yes')

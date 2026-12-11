@@ -1,13 +1,20 @@
 # Runtime dependencies of the IntelliCare ML service.
-# torch is installed from the CPU-only index in the Dockerfile to keep the image small.
+#
+# scikit-learn is pinned EXACTLY: the shipped synthetic-v1 .joblib artifacts were pickled with
+# scikit-learn 1.8.0, and unpickling estimators under another version is unsupported
+# (InconsistentVersionWarning; results may be invalid). Change this pin only together with
+# retrained artifacts. tests/test_f5_versions.py enforces the match.
+# numpy must be 2.x: random_forest.joblib references numpy._core (NumPy >= 2 only).
+# torch: the Dockerfile installs the CPU-only build first from the PyTorch CPU index;
+# this line is then already satisfied (see tests/test_f7_docker.py).
 fastapi>=0.115,<1
 uvicorn[standard]>=0.30,<1
 pydantic>=2.8,<3
-pandas>=2.2,<4
-numpy>=1.26,<3
-scikit-learn>=1.5,<2
+pandas>=2.2,<3
+numpy>=2.0,<3
+scikit-learn==1.8.0
 torch>=2.4,<3
 pyyaml>=6,<7
 joblib>=1.4,<2
 shap>=0.46,<1
-pyarrow>=17
+pyarrow>=17,<22

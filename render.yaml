@@ -11,5 +11,7 @@ services:
         sync: false
       - key: INTELLICARE_MODEL_VERSION
         value: synthetic-v1        # switch to synthetic-v2 after committing its trained artifacts
+      - key: ML_STRICT_ARTIFACT_VERSIONS  # refuse artifacts pickled with another scikit-learn version
+        value: "true"
       - key: ML_ALLOW_TRAINING     # Render's disk is ephemeral: train locally and commit artifacts instead
         value: "false"

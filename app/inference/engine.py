@@ -6,6 +6,7 @@ One ``TrainedModelPredictionEngine`` per (dataset version, model). Everything it
 """
 from pathlib import Path
 import json
+import warnings
 
 import joblib
 import numpy as np
@@ -64,14 +65,36 @@ def _normalize(series, meta, x=None):
     return (x - mean) / np.where(scale == 0, 1, scale)
 
 
+class ArtifactVersionError(RuntimeError):
+    """Raised in strict mode when an artifact was saved with a different scikit-learn version."""
+
+
+def load_joblib_checked(path, strict=False):
+    """Load a scikit-learn pickle and report any library-version mismatch.
+
+    Returns (object, warnings). In strict mode a mismatch raises ArtifactVersionError.
+    """
+    from sklearn.exceptions import InconsistentVersionWarning
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter('always', InconsistentVersionWarning)
+        obj = joblib.load(path)
+    found = sorted({f'{w.message.estimator_name} pickled with scikit-learn {w.message.original_sklearn_version}, '
+                    f'running {w.message.current_sklearn_version}'
+                    for w in caught if isinstance(w.message, InconsistentVersionWarning)})
+    if found and strict:
+        raise ArtifactVersionError(f'{Path(path).name}: ' + '; '.join(found))
+    return obj, found
+
+
 def load_manifest(version_dir):
     with open(Path(version_dir) / 'manifest.json', encoding='utf-8') as f:
         return json.load(f)
 
 
 class TrainedModelPredictionEngine(PredictionEngine):
-    def __init__(self, artifact_dir, model_name, manifest=None):
+    def __init__(self, artifact_dir, model_name, manifest=None, strict_versions=False):
         self.dir = Path(artifact_dir)
+        self.version_warnings = []
         self.kind = _key(model_name)
         if self.kind not in MODEL_NAMES:
             raise ValueError(f'Unknown model {model_name!r}')
@@ -96,7 +119,7 @@ class TrainedModelPredictionEngine(PredictionEngine):
         if not path.exists():
             raise FileNotFoundError(f'Artifact missing: {path}')
         if self.kind in ('logistic_regression', 'random_forest'):
-            pack = joblib.load(path)
+            pack, self.version_warnings = load_joblib_checked(path, strict_versions)
             self.model = pack['model']
             self.meta.update({'impute_values': pack['impute_values'], 'mean': pack['mean'], 'scale': pack['scale']})
             # Background for LR SHAP: training-set mean of the aggregated features. v1 artifacts predate
@@ -165,10 +188,11 @@ class TrainedModelPredictionEngine(PredictionEngine):
 class ModelRegistry:
     """Loads every model of one dataset version and records per-model load errors."""
 
-    def __init__(self, artifact_root, version):
+    def __init__(self, artifact_root, version, strict_versions=False):
         self.root, self.version = Path(artifact_root), version
         self.dir = self.root / version
         self.engines, self.errors, self.manifest = {}, {}, None
+        self.version_warnings = {}
         try:
             self.manifest = load_manifest(self.dir)
         except Exception as exc:  # noqa: BLE001 - reported via /health
@@ -176,7 +200,10 @@ class ModelRegistry:
             return
         for name in MODEL_NAMES:
             try:
-                self.engines[name] = TrainedModelPredictionEngine(self.dir, name, self.manifest)
+                eng = TrainedModelPredictionEngine(self.dir, name, self.manifest, strict_versions)
+                self.engines[name] = eng
+                if eng.version_warnings:
+                    self.version_warnings[name] = eng.version_warnings
             except Exception as exc:  # noqa: BLE001
                 self.errors[name] = f'{type(exc).__name__}: {exc}'
 

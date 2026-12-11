@@ -75,6 +75,20 @@ class ExperimentConfig:
         return cfg
 
 
+def library_versions():
+    """Versions that determine whether saved artifacts can be loaded faithfully."""
+    import platform
+    import sklearn
+    out = {"python": platform.python_version(), "numpy": np.__version__, "pandas": pd.__version__,
+           "scikit-learn": sklearn.__version__, "joblib": joblib.__version__}
+    for mod in ("torch", "shap"):
+        try:
+            out[mod] = __import__(mod).__version__
+        except ImportError:
+            out[mod] = None
+    return out
+
+
 def _seed_all(seed):
     random.seed(seed)
     np.random.seed(seed)
@@ -190,6 +204,7 @@ def run_experiment(config: dict | ExperimentConfig, log=print) -> dict:
     staging = root / f".staging-{run_id}"
     staging.mkdir(parents=True, exist_ok=True)
     names = aggregate_names(cfg.features)
+    env = library_versions()
     Atr, Av, Ate = aggregate(Xtr), aggregate(Xv), aggregate(Xte)
     bg_mean = Atr.mean(0)
     rng = np.random.default_rng(cfg.seed)
@@ -209,7 +224,7 @@ def run_experiment(config: dict | ExperimentConfig, log=print) -> dict:
                 joblib.dump({"model": model, "features": cfg.features, "sequence_length": cfg.sequence_length,
                              "prediction_horizon": cfg.prediction_horizon, "impute_values": pre.impute_values.tolist(),
                              "mean": pre.scaler.mean_.tolist(), "scale": pre.scaler.scale_.tolist(),
-                             "shap_background_mean": bg_mean.tolist()}, staging / f"{kind}.joblib")
+                             "shap_background_mean": bg_mean.tolist(), "library_versions": env}, staging / f"{kind}.joblib")
                 try:
                     vals, base, units = explain(kind, model, Ate[shap_idx], bg_mean)
                     entry["explanation"] = {"type": "SHAP", "units": units, "base_value": base,
@@ -261,6 +276,7 @@ def run_experiment(config: dict | ExperimentConfig, log=print) -> dict:
             "preprocessing": {"features": cfg.features, **pre.metadata(), "forward_fill": cfg.forward_fill,
                               "fit_scope": "TRAIN_ONLY", "shap_background_mean": bg_mean.tolist()},
             "config": asdict(cfg), "results": results, "scientific_label": SCIENTIFIC_LABEL,
+            "library_versions": env,
         }
         (staging / "manifest.json").write_text(json.dumps(manifest, indent=2, default=float), encoding="utf-8")
         target = root / cfg.dataset_version

@@ -31,7 +31,7 @@ def registry(version=None) -> ModelRegistry:
     version = version or settings.MODEL_VERSION
     with _lock:
         if version not in _registries:
-            _registries[version] = ModelRegistry(settings.ARTIFACT_ROOT, version)
+            _registries[version] = ModelRegistry(settings.ARTIFACT_ROOT, version, settings.STRICT_ARTIFACT_VERSIONS)
         return _registries[version]
 
 
