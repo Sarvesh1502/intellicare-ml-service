@@ -14,6 +14,7 @@ from fastapi.responses import JSONResponse
 
 from app import jobs, settings
 from app.health import health_status
+from app.versions import VersionError, check_generator_version, resolve_model_version
 from app.data.generator import generate
 from app.inference.engine import MODEL_NAMES, ModelRegistry, load_manifest
 from app.inference.ordering import order_observations
@@ -30,15 +31,31 @@ _lock = Lock()
 
 
 def registry(version=None) -> ModelRegistry:
-    version = version or settings.MODEL_VERSION
+    """Registry for a VALIDATED version. Raises VersionError for malformed or unavailable versions;
+    never substitutes another version. Only validated, existing versions are cached (bounded)."""
+    version = resolve_model_version(version, artifact_root=settings.ARTIFACT_ROOT, default=settings.MODEL_VERSION)
     with _lock:
         if version not in _registries:
             _registries[version] = ModelRegistry(settings.ARTIFACT_ROOT, version, settings.STRICT_ARTIFACT_VERSIONS)
         return _registries[version]
 
 
-registry()  # load the active version at startup so /health is a real readiness check
-_loaded_models = registry().engines  # backward-compatible alias used by older tests
+def served_registry() -> ModelRegistry:
+    """The configured served version, even if its directory is missing (so /health can report it)."""
+    version = settings.MODEL_VERSION
+    with _lock:
+        if version not in _registries:
+            _registries[version] = ModelRegistry(settings.ARTIFACT_ROOT, version, settings.STRICT_ARTIFACT_VERSIONS)
+        return _registries[version]
+
+
+served_registry()  # load the served version at startup so /health is a real readiness check
+_loaded_models = served_registry().engines  # backward-compatible alias used by older tests
+
+
+@app.exception_handler(VersionError)
+def _version_error(_request, exc: VersionError):
+    return JSONResponse(status_code=exc.status, content={'detail': exc.message})
 
 
 def require_key(x_api_key: str | None = Header(default=None)):
@@ -49,7 +66,7 @@ def require_key(x_api_key: str | None = Header(default=None)):
 @app.get('/health')
 def health():
     """200 only when all five models of the served version are loaded; otherwise 503 (see app/health.py)."""
-    code, body = health_status(registry(), auth_required=bool(settings.API_KEY),
+    code, body = health_status(served_registry(), auth_required=bool(settings.API_KEY),
                                training_enabled=settings.ALLOW_TRAINING, scientific_label=settings.SCIENTIFIC_LABEL)
     return JSONResponse(content=body, status_code=code)
 
@@ -105,7 +122,7 @@ def explain_global(version: str | None = None):
 
 @app.get('/models', dependencies=[Depends(require_key)])
 def models():
-    reg = registry()
+    reg = served_registry()
     return {'active_version': reg.version, 'available_versions': reg.available_versions(),
             'loaded_models': sorted(reg.engines), 'load_errors': reg.errors}
 
@@ -127,13 +144,11 @@ def validate(req: ValidationRequest):
 @app.get('/datasets/{version}/export', dependencies=[Depends(require_key)])
 def export_dataset(version: str):
     """The exact synthetic cohort used for training, so the app can show the same patients."""
-    try:
-        obs, pats, meta = generate(version)
-    except ValueError as e:
-        raise HTTPException(404, str(e))
+    check_generator_version(version)  # 422 malformed / 404 unknown generator version
+    obs, pats, meta = generate(version)
     split = {}
     try:
-        man = load_manifest(settings.ARTIFACT_ROOT / version)
+        man = load_manifest(settings.ARTIFACT_ROOT / version)  # version validated above
         for name, ids in man.get('split_patient_ids', {}).items():
             for pid in ids:
                 split[pid] = name
@@ -161,6 +176,8 @@ def train(req: TrainRequest):
     from app.training.pipeline import ExperimentConfig
     try:
         cfg = ExperimentConfig.from_dict(req.model_dump(exclude_none=True)).__dict__
+    except VersionError:
+        raise
     except (ValueError, TypeError) as e:
         raise HTTPException(422, str(e))
     cfg['artifact_root'] = str(settings.ARTIFACT_ROOT)
@@ -191,7 +208,7 @@ def predict(req: PredictionRequest, request: Request):
     model = (req.model or 'lstm_attention').strip().lower().replace('-', '_')
     if model not in MODEL_NAMES:
         raise HTTPException(status_code=422, detail='Unsupported model. Choose one of: ' + ', '.join(MODEL_NAMES))
-    reg = registry(req.model_version)
+    reg = registry(req.model_version)  # 422 malformed / 404 unavailable; never another version
     engine = reg.engines.get(model)
     if engine is None:
         raise HTTPException(status_code=503, detail=f'Model {model} is not loaded for version {reg.version}')
@@ -219,6 +236,8 @@ def predict(req: PredictionRequest, request: Request):
         raise HTTPException(status_code=422, detail=str(e))
     except Exception:
         raise HTTPException(status_code=500, detail='Prediction failed. Check service logs using the correlation ID.')
+    if result['model_version'] != reg.version:  # defence in depth: the answer must come from the requested version
+        raise HTTPException(status_code=500, detail='Model version mismatch between request and artifact')
     result['timestamp'] = req.timestamp
     result['correlation_id'] = correlation_id
     result['patient_id'] = req.patient_id

@@ -192,7 +192,7 @@ def generate(version: str = 'synthetic-v2', **overrides):
                 'target_column': 'synthetic_deterioration', 'label_semantics': 'legacy_row_label',
                 'features': list(FEATURES)}
         return df, pats, meta
-    if version.startswith('synthetic-v2'):
+    if version == 'synthetic-v2':
         cfg = GeneratorConfig(dataset_version=version, **overrides)
         obs, pats = generate_v2(cfg)
         meta = {**cfg.to_dict(), 'target_column': 'deteriorated', 'label_semantics': 'event_state'}

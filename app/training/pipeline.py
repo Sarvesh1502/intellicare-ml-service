@@ -65,6 +65,11 @@ class ExperimentConfig:
     def from_dict(cls, d):
         known = {k: v for k, v in (d or {}).items() if k in cls.__dataclass_fields__}
         cfg = cls(**known)
+        from app.versions import check_format, check_generator_version
+        if cfg.source == "synthetic":
+            check_generator_version(cfg.dataset_version)
+        else:
+            check_format(cfg.dataset_version, "dataset version")
         bad = [m for m in cfg.models if m not in ALL_MODELS]
         if bad:
             raise ValueError(f"Unknown models: {bad}")
