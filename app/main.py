@@ -13,6 +13,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from app import jobs, settings
+from app.auth import api_key_valid
 from app.health import health_status
 from app.versions import VersionError, check_generator_version, resolve_model_version
 from app.data.generator import generate
@@ -59,7 +60,7 @@ def _version_error(_request, exc: VersionError):
 
 
 def require_key(x_api_key: str | None = Header(default=None)):
-    if settings.API_KEY and x_api_key != settings.API_KEY:
+    if not api_key_valid(x_api_key, settings.API_KEY):  # constant-time
         raise HTTPException(status_code=401, detail='Missing or invalid X-API-Key')
 
 
