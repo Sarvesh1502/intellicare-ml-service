@@ -1,0 +1,12 @@
+.git
+.venv
+venv
+**/__pycache__
+**/*.pyc
+.pytest_cache
+tests
+artifacts/.jobs
+artifacts/.staging-*
+artifacts/.previous-*
+.env
+*.log
