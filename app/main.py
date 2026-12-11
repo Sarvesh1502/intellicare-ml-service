@@ -10,8 +10,10 @@ from threading import Lock
 import pandas as pd
 from fastapi import Depends, FastAPI, Header, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 
 from app import jobs, settings
+from app.health import health_status
 from app.data.generator import generate
 from app.inference.engine import MODEL_NAMES, ModelRegistry, load_manifest
 from app.inference.ordering import order_observations
@@ -46,18 +48,10 @@ def require_key(x_api_key: str | None = Header(default=None)):
 
 @app.get('/health')
 def health():
-    reg = registry()
-    body = {'service': 'intellicare-ml-service', 'dataset': reg.version, 'model_version': reg.version,
-            'loaded_models': sorted(reg.engines.keys()), 'available_versions': reg.available_versions(),
-            'auth_required': bool(settings.API_KEY), 'training_enabled': settings.ALLOW_TRAINING,
-            'scientific_label': settings.SCIENTIFIC_LABEL}
-    if not reg.complete:
-        return {**body, 'ok': False, 'status': 'UNAVAILABLE', 'model_artifacts_loaded': False,
-                'error': 'trained_artifacts_not_fully_loaded', 'load_errors': reg.errors}
-    first = next(iter(reg.engines.values()))
-    return {**body, 'ok': True, 'status': 'EXPERIMENTAL', 'model_artifacts_loaded': True,
-            'sequence_length': first.sequence_length, 'prediction_horizon': first.horizon,
-            'run_id': (reg.manifest or {}).get('run_id')}
+    """200 only when all five models of the served version are loaded; otherwise 503 (see app/health.py)."""
+    code, body = health_status(registry(), auth_required=bool(settings.API_KEY),
+                               training_enabled=settings.ALLOW_TRAINING, scientific_label=settings.SCIENTIFIC_LABEL)
+    return JSONResponse(content=body, status_code=code)
 
 
 def _clean(o):
