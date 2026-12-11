@@ -3,6 +3,9 @@ services:
   - type: web
     name: intellicare-ml-service
     runtime: docker
+    # UNVERIFIED: the memory need with PyTorch + SHAP loaded has not been measured (docs/MEMORY.md).
+    # Measured without them: >165 MB. Run scripts/measure_memory.py and the 512 MB container test first;
+    # if the peak exceeds 384 MB or the test fails, change this to: plan: 1c-2g   (1 CPU / 2 GB)
     plan: free
     healthCheckPath: /health
     autoDeploy: true
