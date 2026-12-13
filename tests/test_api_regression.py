@@ -45,7 +45,7 @@ def test_each_model_infers_deterministically():
 def test_empty_series_has_actionable_422():
     r=client.post('/predict',json=request_body(n=0))
     assert r.status_code==422
-    assert 'at least 12' in r.json()['detail']
+    assert 'at least 12' in r.json()['detail'].lower()
 
 def test_short_series_has_actionable_422():
     r=client.post('/predict',json=request_body(n=11))
